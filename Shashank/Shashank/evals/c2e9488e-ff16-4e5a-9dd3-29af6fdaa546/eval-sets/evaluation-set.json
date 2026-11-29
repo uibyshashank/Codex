@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "schemaVersion": 4,
+  "id": "eval-set-001",
+  "name": "Dataset",
+  "evaluatorRefs": [
+    "llm-judge-trajectory-evaluator.json"
+  ],
+  "evaluations": [
+    {
+      "id": "5c8e6a76-6417-4f83-86f8-c7b55d58501a",
+      "name": "Trace Run 1",
+      "inputs": {
+        "feedbackCsv": "\"Suggested summary\",\"Reviewer names\",\"Original comments\",\"Comment count\" \"Make the checkout action easier to find\",\"Ava Noah\",\"The checkout button is difficult to find. I cannot find where to complete checkout.\",\"2\" \"Review this individual comment\",\"Mia\",\"The confirmation screen text is too small.\",\"1\""
+      },
+      "expectedOutput": {},
+      "evaluationCriterias": {
+        "llm-judge-trajectory-eval-001": {
+          "expectedAgentBehavior": "The flow should follow the captured successful path and complete with the expected result."
+        }
+      },
+      "createdAt": "2026-11-29T09:35:01.935Z",
+      "updatedAt": "2026-11-29T09:35:01.935Z"
+    }
+  ],
+  "fileName": "evaluation-set.json",
+  "createdAt": "2026-11-29T07:29:23.594Z",
+  "updatedAt": "2026-11-29T09:36:49.291Z",
+  "target": {
+    "kind": "flow",
+    "entrypoint": "start"
+  },
+  "nodeEval": false,
+  "selectedEntrypoint": "start",
+  "batchSize": 10,
+  "timeoutMinutes": 20
+}

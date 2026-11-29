@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Feedback Tidy — make feedback easier to scan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Feedback Tidy home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>feedback<span class="brand-light">tidy</span></span>
+    </a>
+    <span class="top-note"><span class="status-dot"></span> A little less feedback wrangling</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div class="eyebrow"><span class="eyebrow-line"></span> YOUR FEEDBACK, IN FOCUS</div>
+      <h1>Good feedback deserves<br class="desktop-break"> a clearer picture<span class="title-period">.</span></h1>
+      <p>Bring everyone’s notes together. We’ll find the common threads and keep every voice in the room.</p>
+    </section>
+
+    <section class="workspace" aria-label="Feedback organizer">
+      <div class="input-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="step-label"><span>01</span> GATHER THE NOTES</div>
+            <h2>Paste your feedback</h2>
+          </div>
+          <span class="note-icon" aria-hidden="true">✳</span>
+        </div>
+        <p class="panel-hint">One comment per line. Add a name with <span class="inline-code">Name: comment</span>, or leave it out.</p>
+        <label class="sr-only" for="feedback-input">Feedback comments</label>
+        <textarea id="feedback-input" spellcheck="false" placeholder="Maya: The button feels a little lost&#10;Leo: I had to hunt for the main action&#10;The text is hard to read on mobile"></textarea>
+        <div class="input-meta"><span id="line-count">0 comments</span><button class="text-button" id="sample-button" type="button"><span aria-hidden="true">✦</span> Use sample feedback</button></div>
+        <button class="primary-button" id="group-button" type="button">Group feedback <span aria-hidden="true">↗</span></button>
+        <p class="error-message" id="error-message" role="alert" hidden></p>
+        <div class="privacy-note"><span aria-hidden="true">⌑</span> Your notes stay right here in your browser.</div>
+      </div>
+
+      <div class="results-panel" id="results-panel" aria-live="polite">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-art" aria-hidden="true"><span class="art-card card-back"></span><span class="art-card card-front"><i></i><i></i><i></i></span><span class="art-spark">✳</span></div>
+          <h2>A little clarity is coming</h2>
+          <p>Your grouped feedback will show up here. We’ll keep the original notes close, so you can always check the context.</p>
+          <div class="empty-foot"><span></span> NOTHING HAS BEEN GROUPED YET <span></span></div>
+        </div>
+        <div id="results" hidden></div>
+      </div>
+    </section>
+
+    <footer class="page-footer"><span>Made for the messy middle of good design.</span><span>Thoughtful grouping. Your call on what matters.</span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

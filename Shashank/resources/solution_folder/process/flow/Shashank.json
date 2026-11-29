@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Shashank",
+    "kind": "process",
+    "type": "flow",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "1feba089-17d0-416b-b8a3-d424a0b94965",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "Shashank"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "runtimeProfile": "Standard",
+      "type": "Flow",
+      "name": "Shashank",
+      "package": {
+        "key": "8a83db35-3e6e-449e-a800-5b482c5faa13"
+      },
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "716816b7-4b1a-4832-9478-4d332a02a075",
+    "files": []
+  }
+}

@@ -1,0 +1,1101 @@
+{
+  "id": "c2e9488e-ff16-4e5a-9dd3-29af6fdaa546",
+  "version": "1.9",
+  "name": "Shashank",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "core.trigger.manual",
+      "typeVersion": "1.0",
+      "ui": {
+        "position": {
+          "x": 256,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": false
+      },
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play"
+      },
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the process.",
+          "source": "null",
+          "var": "output"
+        }
+      },
+      "inputs": {
+        "entryPointId": "1d2fe7ac-0102-4001-8000-1c2dbcb20102",
+        "isDefaultEntryPoint": true
+      }
+    },
+    {
+      "id": "groupFeedback",
+      "type": "core.action.script",
+      "typeVersion": "1.1",
+      "ui": {
+        "position": {
+          "x": 448,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": false
+      },
+      "display": {
+        "label": "groupFeedback",
+        "icon": "code"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "script": "\n    function tokens(text) {\n      var synonyms = {\n        button: 'action', cta: 'action', primary: 'main',\n        find: 'prominence', hunt: 'prominence', locate: 'prominence',\n        standout: 'prominence', stand: 'prominence', visible: 'prominence',\n        visibility: 'prominence', lost: 'prominence', hidden: 'prominence', blends: 'prominence',\n        copy: 'text', font: 'text', mobile: 'mobile', phone: 'mobile', screen: 'mobile',\n        tiny: 'small', small: 'small', smaller: 'small', readable: 'legibility',\n        readability: 'legibility', read: 'legibility', hard: 'legibility',\n        difficult: 'prominence', tough: 'legibility', confusing: 'unclear',\n        unclear: 'unclear', ambiguous: 'unclear'\n      };\n      var stop = {\n        a: true, an: true, and: true, are: true, as: true, at: true,\n        be: true, been: true, but: true, by: true, can: true, could: true,\n        do: true, does: true, for: true, from: true, get: true, gets: true,\n        had: true, has: true, have: true, how: true, i: true, in: true,\n        is: true, it: true, its: true, just: true, little: true, more: true,\n        my: true, of: true, on: true, or: true, our: true, out: true,\n        page: true, please: true, should: true, some: true, that: true,\n        the: true, their: true, them: true, this: true, to: true, too: true,\n        was: true, we: true, were: true, with: true, would: true,\n        cannot: true, where: true, complete: true\n      };\n      var words = text.toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').split(/\\s+/);\n      var result = [];\n      words.forEach(function (word) {\n        var normalized = synonyms[word] || word;\n        if (normalized.length > 2 && !stop[normalized]) result.push(normalized);\n      });\n      return result;\n    }\n\n    function similarity(left, right) {\n      var leftTokens = Array.from(new Set(tokens(left)));\n      var rightTokens = Array.from(new Set(tokens(right)));\n      var shared = leftTokens.filter(function (word) { return rightTokens.indexOf(word) >= 0; });\n      var unionSize = leftTokens.length + rightTokens.length - shared.length;\n      return shared.length >= 2 && unionSize > 0 ? shared.length / unionSize : 0;\n    }\n\n    function csvCell(value) {\n      return '\"' + String(value).replace(/\"/g, '\"\"') + '\"';\n    }\n\n    var feedbackText = $vars.start.output.feedbackText;\n    if (typeof feedbackText !== 'string') throw new Error('feedbackText must be plain text.');\n    var normalizedText = feedbackText.replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').trim();\n    var paragraphs = normalizedText ? normalizedText.split(/\\n[ \\t]*\\n+/) : [];\n    var comments = [];\n    paragraphs.forEach(function (paragraph) {\n      var cleanedParagraph = paragraph.trim();\n      if (!cleanedParagraph) return;\n      var lines = cleanedParagraph.split('\\n');\n      var firstLine = lines.shift().trim();\n      var colon = firstLine.indexOf(':');\n      var reviewer = colon >= 0 ? firstLine.slice(0, colon).trim() : 'Unknown';\n      var text = colon >= 0 ? firstLine.slice(colon + 1).trim() : firstLine;\n      if (lines.length) text = [text].concat(lines).join('\\n').trim();\n      if (!reviewer) reviewer = 'Unknown';\n      if (!text) return;\n      comments.push({\n        reviewer: reviewer,\n        text: text,\n        terms: Array.from(new Set(tokens(text)))\n      });\n    });\n    if (comments.length === 0) throw new Error('feedbackText must contain at least one non-empty comment paragraph.');\n\n    var groups = [];\n    comments.forEach(function (comment) {\n      var bestGroup = null;\n      var bestScore = 0;\n      groups.forEach(function (group) {\n        var pairScores = group.comments.map(function (member) { return similarity(comment.text, member.text); });\n        var minScore = Math.min.apply(null, pairScores);\n        var maxScore = Math.max.apply(null, pairScores);\n        if (minScore >= 0.3 && maxScore > bestScore) {\n          bestGroup = group;\n          bestScore = maxScore;\n        }\n      });\n      if (bestGroup) bestGroup.comments.push(comment);\n      else groups.push({ comments: [comment] });\n    });\n\n    groups.forEach(function (group) {\n      var shared = group.comments[0].terms.filter(function (word) {\n        return group.comments.every(function (comment) { return comment.terms.indexOf(word) >= 0; });\n      });\n      if (group.comments.length === 1) {\n        group.summary = 'Review this individual comment';\n      } else if (shared.indexOf('action') >= 0 && shared.indexOf('prominence') >= 0) {\n        group.summary = 'Make the primary action easier to find';\n      } else if (shared.indexOf('checkout') >= 0 && shared.indexOf('prominence') >= 0) {\n        group.summary = 'Make the checkout action easier to find';\n      } else if (shared.indexOf('text') >= 0 && shared.indexOf('mobile') >= 0) {\n        group.summary = 'Improve text readability on mobile';\n      } else if (shared.length) {\n        group.summary = 'Review recurring feedback about ' + shared.slice(0, 3).join(', ');\n      } else {\n        group.summary = 'Review related comments together';\n      }\n    });\n\n    var outputRows = [['Suggested summary', 'Reviewer names', 'Original comments', 'Comment count']];\n    groups.forEach(function (group) {\n      outputRows.push([\n        group.summary,\n        group.comments.map(function (comment) { return comment.reviewer; }).join('\\n'),\n        group.comments.map(function (comment) { return comment.text; }).join('\\n'),\n        String(group.comments.length)\n      ]);\n    });\n    var reviewCsv = outputRows.map(function (outputRow) {\n      return outputRow.map(csvCell).join(',');\n    }).join('\\r\\n');\n    return { reviewCsv: reviewCsv, groupCount: groups.length, commentCount: comments.length };\n  "
+      }
+    },
+    {
+      "id": "humanReview",
+      "type": "uipath.human-in-the-loop",
+      "typeVersion": "1.7",
+      "ui": {
+        "position": {
+          "x": 640,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": false
+      },
+      "display": {
+        "label": "humanReview",
+        "icon": "users"
+      },
+      "model": {
+        "type": "bpmn:UserTask",
+        "serviceType": "Actions.HITL"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "Task result data",
+          "source": "=result",
+          "var": "output",
+          "properties": {
+            "reviewCsv": {
+              "type": "string"
+            },
+            "Action": {
+              "type": "string",
+              "enum": [
+                "Reviewed — ready to save",
+                "Needs another pass"
+              ],
+              "default": "Reviewed — ready to save"
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "Task completion status",
+          "source": "=result.Action",
+          "var": "status",
+          "enum": [
+            "Reviewed — ready to save",
+            "Needs another pass"
+          ],
+          "default": "Reviewed — ready to save"
+        }
+      },
+      "inputs": {
+        "type": "quick",
+        "title": "Review grouped feedback before sharing",
+        "priority": "Medium",
+        "labels": "feedback-tidy,human-review",
+        "recipient": {
+          "channels": [
+            "Email",
+            "ActionCenter"
+          ],
+          "connections": {},
+          "assignee": {
+            "type": "group"
+          }
+        },
+        "schema": {
+          "schemaId": "e979585b-8b1c-5658-9c3f-a6be9c6bf1b9",
+          "fields": [
+            {
+              "id": "reviewCsv",
+              "label": "Review and edit the grouped CSV",
+              "type": "string",
+              "direction": "inOut",
+              "binding": "vars.groupFeedback.output.reviewCsv",
+              "required": true,
+              "controlType": "textarea",
+              "description": "Original comments and reviewer names are retained. Save the reviewed value as Feedback_Tidy_Review.csv after this task is complete."
+            }
+          ],
+          "outcomes": [
+            {
+              "id": "reviewed-ready-to-save",
+              "name": "Reviewed — ready to save",
+              "type": "string",
+              "isPrimary": true,
+              "action": "Continue"
+            },
+            {
+              "id": "needs-another-pass",
+              "name": "Needs another pass",
+              "type": "string",
+              "isPrimary": false,
+              "action": "Continue"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "end",
+      "type": "core.control.end",
+      "typeVersion": "1.0",
+      "ui": {
+        "position": {
+          "x": 832,
+          "y": 48
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": false
+      },
+      "display": {
+        "label": "End",
+        "icon": "circle-check"
+      },
+      "model": {
+        "type": "bpmn:EndEvent"
+      },
+      "inputs": {},
+      "outputs": {
+        "reviewCsv": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.humanReview.output.reviewCsv",
+            "fieldType": "string"
+          },
+          "var": "reviewCsv"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "\"Reviewed by a person; ready to save or hand off\"",
+            "fieldType": "string"
+          },
+          "var": "reviewStatus"
+        },
+        "groupCount": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.groupFeedback.output.groupCount",
+            "fieldType": "number"
+          },
+          "var": "groupCount"
+        },
+        "commentCount": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.groupFeedback.output.commentCount",
+            "fieldType": "number"
+          },
+          "var": "commentCount"
+        }
+      }
+    },
+    {
+      "id": "end2",
+      "type": "core.control.end",
+      "typeVersion": "1.0",
+      "ui": {
+        "position": {
+          "x": 832,
+          "y": 240
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": false
+      },
+      "display": {
+        "label": "End",
+        "icon": "circle-check"
+      },
+      "model": {
+        "type": "bpmn:EndEvent"
+      },
+      "inputs": {},
+      "outputs": {
+        "reviewCsv": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.humanReview.output.reviewCsv",
+            "fieldType": "string"
+          },
+          "var": "reviewCsv"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "\"Needs another review before sharing\"",
+            "fieldType": "string"
+          },
+          "var": "reviewStatus"
+        },
+        "groupCount": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.groupFeedback.output.groupCount",
+            "fieldType": "number"
+          },
+          "var": "groupCount"
+        },
+        "commentCount": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.groupFeedback.output.commentCount",
+            "fieldType": "number"
+          },
+          "var": "commentCount"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "sourceNodeId": "start",
+      "sourcePort": "output",
+      "targetNodeId": "groupFeedback",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_1",
+      "sourceNodeId": "groupFeedback",
+      "sourcePort": "success",
+      "targetNodeId": "humanReview",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_2",
+      "sourceNodeId": "humanReview",
+      "sourcePort": "outcome-reviewed-ready-to-save",
+      "targetNodeId": "end",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_3",
+      "sourceNodeId": "humanReview",
+      "sourcePort": "outcome-needs-another-pass",
+      "targetNodeId": "end2",
+      "targetPort": "input"
+    }
+  ],
+  "definitions": [
+    {
+      "nodeType": "core.trigger.manual",
+      "version": "1.0",
+      "category": "trigger",
+      "description": "Start the process manually",
+      "tags": [
+        "trigger",
+        "start",
+        "manual"
+      ],
+      "sortOrder": 80,
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play",
+        "shape": "circle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "output",
+              "type": "source",
+              "handleType": "output",
+              "showButton": true,
+              "constraints": {
+                "forbiddenTargetCategories": [
+                  "trigger"
+                ]
+              }
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the process.",
+          "source": "null",
+          "var": "output"
+        }
+      },
+      "toolbarExtensions": {
+        "design": {
+          "actions": [
+            {
+              "id": "change-trigger-type",
+              "icon": "square-mouse-pointer",
+              "label": "Change trigger type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nodeType": "core.action.script",
+      "version": "1.1",
+      "category": "data-operations",
+      "description": "Run custom JavaScript code",
+      "tags": [
+        "code",
+        "javascript",
+        "python"
+      ],
+      "sortOrder": 70,
+      "supportsErrorHandling": true,
+      "display": {
+        "label": "Script",
+        "icon": "code"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "success",
+              "type": "source",
+              "handleType": "output"
+            },
+            {
+              "id": "error",
+              "label": "Error",
+              "type": "source",
+              "handleType": "output",
+              "visible": "{inputs.errorHandlingEnabled}",
+              "constraints": {
+                "maxConnections": 1
+              }
+            }
+          ]
+        }
+      ],
+      "debug": {
+        "runtime": "clientScript"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": "Add a script function",
+            "validationSeverity": "warning"
+          }
+        },
+        "required": [
+          "script"
+        ]
+      },
+      "inputDefaults": {
+        "script": ""
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "any",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "form": {
+        "id": "script-properties",
+        "title": "Script configuration",
+        "sections": [
+          {
+            "id": "script",
+            "title": "Script",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.script",
+                "type": "custom",
+                "component": "script-editor",
+                "componentProps": {
+                  "language": "javascript",
+                  "returnType": "any",
+                  "validationMode": "script",
+                  "minHeight": 200,
+                  "fillPanel": true,
+                  "placeholder": " // Return any value\nreturn {\n  message: \"Web request response\",\n  data: $vars.httpRequest1.output\n};"
+                },
+                "label": "Code",
+                "description": "JavaScript expression that returns a result"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nodeType": "uipath.human-in-the-loop",
+      "version": "1.7",
+      "category": "human-task",
+      "description": "Pause the process and wait for human task completion",
+      "tags": [
+        "human-task",
+        "hitl",
+        "human-in-the-loop",
+        "approval"
+      ],
+      "sortOrder": 50,
+      "display": {
+        "label": "Human Task — Quick Form / App",
+        "icon": "users",
+        "shape": "square"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ],
+          "visible": true
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "outcome-completed",
+              "label": "Completed",
+              "type": "source",
+              "handleType": "output",
+              "showButton": true,
+              "constraints": {
+                "forbiddenTargetCategories": [
+                  "trigger"
+                ]
+              }
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "model": {
+        "type": "bpmn:UserTask",
+        "serviceType": "Actions.HITL"
+      },
+      "inputDefaults": {
+        "type": "quick",
+        "schema": {
+          "fields": [],
+          "outcomes": [
+            {
+              "id": "submit",
+              "name": "Submit",
+              "type": "string",
+              "isPrimary": true,
+              "action": "Continue"
+            }
+          ]
+        },
+        "recipient": {
+          "channels": [
+            "Email",
+            "ActionCenter"
+          ],
+          "connections": {},
+          "assignee": {
+            "type": "user"
+          }
+        }
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "Task result data",
+          "source": "=result",
+          "var": "output"
+        },
+        "status": {
+          "type": "string",
+          "description": "Task completion status (completed, cancelled, timeout)",
+          "source": "=result.Action",
+          "var": "status"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "form": {
+        "id": "hitl-properties",
+        "title": "Human task configuration",
+        "sections": [
+          {
+            "id": "task-type",
+            "title": "Task Type",
+            "collapsible": false,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.type",
+                "type": "select",
+                "label": "Type",
+                "options": [
+                  {
+                    "label": "Quick Form",
+                    "value": "quick"
+                  },
+                  {
+                    "label": "Custom App",
+                    "value": "custom"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "assignment",
+            "title": "Assignment criteria",
+            "collapsible": false,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.recipient",
+                "type": "custom",
+                "component": "hitl-assignee-selector",
+                "label": "",
+                "description": ""
+              }
+            ]
+          },
+          {
+            "id": "schema",
+            "title": "Schema",
+            "collapsible": true,
+            "defaultExpanded": false,
+            "fields": [
+              {
+                "name": "inputs.schema",
+                "type": "custom",
+                "component": "hitl-schema-editor",
+                "label": "Task Schema",
+                "description": "Define the input and output parameters for this task"
+              }
+            ]
+          },
+          {
+            "id": "delivery",
+            "title": "Delivery channels",
+            "collapsible": false,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.recipient",
+                "type": "custom",
+                "component": "hitl-channel-selector",
+                "label": "Delivery Channels",
+                "description": "Select where the task should be sent"
+              }
+            ]
+          },
+          {
+            "id": "additional-properties",
+            "title": "Additional properties",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.title",
+                "type": "text",
+                "label": "Task title"
+              },
+              {
+                "name": "inputs.priority",
+                "type": "select",
+                "label": "Priority",
+                "options": [
+                  {
+                    "label": "Low",
+                    "value": "Low"
+                  },
+                  {
+                    "label": "Medium",
+                    "value": "Medium"
+                  },
+                  {
+                    "label": "High",
+                    "value": "High"
+                  }
+                ]
+              },
+              {
+                "name": "inputs.labels",
+                "type": "text",
+                "label": "Labels",
+                "placeholder": "Comma-separated (e.g. finance,approval)"
+              },
+              {
+                "name": "inputs.memorySpace",
+                "type": "custom",
+                "component": "hitl-memory-space-picker",
+                "label": "Memory space",
+                "description": "Attach a memory space so this task's inputs and outputs are written to it"
+              }
+            ]
+          },
+          {
+            "id": "app",
+            "title": "Custom Approval App",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.app",
+                "type": "custom",
+                "component": "hitl-app-picker",
+                "label": "Action App",
+                "description": "Select the coded action app for this task"
+              },
+              {
+                "name": "inputs.appInputBindings",
+                "type": "custom",
+                "component": "hitl-app-inputs",
+                "label": "Inputs",
+                "description": "Map app inputs to expressions/variables"
+              }
+            ]
+          }
+        ]
+      },
+      "runtimeConstraints": {
+        "exclude": [
+          "api-function"
+        ]
+      }
+    },
+    {
+      "nodeType": "core.control.end",
+      "version": "1.0",
+      "category": "control-flow",
+      "description": "Mark the end of a process path",
+      "tags": [
+        "control-flow",
+        "end",
+        "finish",
+        "complete"
+      ],
+      "sortOrder": 66,
+      "display": {
+        "label": "End",
+        "icon": "circle-check",
+        "shape": "circle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        }
+      ],
+      "model": {
+        "type": "bpmn:EndEvent"
+      }
+    }
+  ],
+  "variables": {
+    "globals": [
+      {
+        "id": "feedbackText",
+        "name": "feedbackText",
+        "direction": "in",
+        "type": "string",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "reviewCsv",
+        "name": "reviewCsv",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "reviewStatus",
+        "name": "reviewStatus",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "groupCount",
+        "name": "groupCount",
+        "direction": "out",
+        "type": "number"
+      },
+      {
+        "id": "commentCount",
+        "name": "commentCount",
+        "direction": "out",
+        "type": "number"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start.output",
+        "type": "object",
+        "description": "Data passed when manually triggering the process.",
+        "binding": {
+          "nodeId": "start",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "groupFeedback.output",
+        "type": "object",
+        "description": "The return value of the script",
+        "binding": {
+          "nodeId": "groupFeedback",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "groupFeedback.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "groupFeedback",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "humanReview.output",
+        "type": "object",
+        "description": "Task result data",
+        "binding": {
+          "nodeId": "humanReview",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "humanReview.status",
+        "type": "string",
+        "description": "Task completion status",
+        "binding": {
+          "nodeId": "humanReview",
+          "outputId": "status"
+        }
+      },
+      {
+        "id": "end.reviewCsv",
+        "type": "string",
+        "description": "",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "reviewCsv"
+        }
+      },
+      {
+        "id": "end.reviewStatus",
+        "type": "string",
+        "description": "",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "reviewStatus"
+        }
+      },
+      {
+        "id": "end.groupCount",
+        "type": "number",
+        "description": "",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "groupCount"
+        }
+      },
+      {
+        "id": "end.commentCount",
+        "type": "number",
+        "description": "",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "commentCount"
+        }
+      },
+      {
+        "id": "end2.reviewCsv",
+        "type": "string",
+        "description": "",
+        "binding": {
+          "nodeId": "end2",
+          "outputId": "reviewCsv"
+        }
+      },
+      {
+        "id": "end2.reviewStatus",
+        "type": "string",
+        "description": "",
+        "binding": {
+          "nodeId": "end2",
+          "outputId": "reviewStatus"
+        }
+      },
+      {
+        "id": "end2.groupCount",
+        "type": "number",
+        "description": "",
+        "binding": {
+          "nodeId": "end2",
+          "outputId": "groupCount"
+        }
+      },
+      {
+        "id": "end2.commentCount",
+        "type": "number",
+        "description": "",
+        "binding": {
+          "nodeId": "end2",
+          "outputId": "commentCount"
+        }
+      }
+    ],
+    "variableUpdates": {}
+  },
+  "subflows": {},
+  "bindings": [],
+  "solutionId": "",
+  "projectId": ""
+}
